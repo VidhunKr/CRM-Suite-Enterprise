@@ -2,6 +2,9 @@
 
 A customer management dashboard built with Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, TanStack Query, and @dnd-kit.
 
+- **Live Demo**: [https://crm-suite-enterprise.vercel.app/](https://crm-suite-enterprise.vercel.app/)
+- **GitHub Repository**: [https://github.com/VidhunKr/CRM-Suite-Enterprise](https://github.com/VidhunKr/CRM-Suite-Enterprise)
+
 ## Features
 
 ### Customer Management (CRUD)
@@ -31,7 +34,6 @@ A customer management dashboard built with Next.js 15 (App Router), React 19, Ty
 - Light/Dark theme toggle button with persistence in localStorage.
 
 ## Technology Stack
-
 - Framework: Next.js 15 (App Router)
 - Language: TypeScript
 - Styling: Tailwind CSS
@@ -52,8 +54,8 @@ A customer management dashboard built with Next.js 15 (App Router), React 19, Ty
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/advanced-crm-dashboard.git
-   cd advanced-crm-dashboard
+   git clone https://github.com/VidhunKr/CRM-Suite-Enterprise.git
+   cd CRM-Suite-Enterprise
    ```
 
 2. Install dependencies:
@@ -88,3 +90,6 @@ src/
 └── types/                # TypeScript type definitions
 ```
 
+## License
+
+This project is licensed under the MIT License.
