@@ -40,10 +40,11 @@ export function Sidebar({ activeTab, setActiveTab, isCollapsed, setIsCollapsed, 
             </div>
           )}
         </div>
-        {/* Desktop collapse button */}
+        {/* Desktop collapse button (optional toggle) */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="hidden lg:flex p-1.5 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+          className="hidden lg:flex p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
         >
           <FontAwesomeIcon icon={isCollapsed ? faChevronRight : faChevronLeft} className="w-3 h-3" />
         </button>
