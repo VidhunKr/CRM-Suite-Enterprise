@@ -8,7 +8,7 @@ import {
   faPen, faTrashCan, faEye,
   faChevronLeft, faChevronRight,
   faEnvelope, faPhone, faCalendarDay,
-  faFileCsv, faCheckSquare, faTags
+  faFileCsv, faCheckSquare, faXmark, faListCheck
 } from '@fortawesome/free-solid-svg-icons';
 import { CustomerStorage } from '@/lib/storage/customer-storage';
 import { useBulkDeleteCustomers, useBulkUpdateStatus } from '@/hooks/use-customer-mutations';
@@ -55,9 +55,13 @@ export function CustomerList({
   sortBy, sortOrder, onSortChange, onPageChange, onPageSizeChange,
   onSelectCustomer, onEditCustomer, onDeleteCustomer, isLoading,
 }: CustomerListProps) {
+  const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const bulkDeleteMutation = useBulkDeleteCustomers();
   const bulkStatusMutation = useBulkUpdateStatus();
+
+  // Show checkboxes if user toggled Select Mode or has items selected
+  const showCheckboxes = selectMode || selectedIds.length > 0;
 
   // Handle select all on current page
   const allCurrentSelected = customers.length > 0 && customers.every(c => selectedIds.includes(c.id));
@@ -79,7 +83,10 @@ export function CustomerList({
     if (!selectedIds.length) return;
     if (confirm(`Are you sure you want to delete ${selectedIds.length} selected customers?`)) {
       bulkDeleteMutation.mutate(selectedIds, {
-        onSuccess: () => setSelectedIds([]),
+        onSuccess: () => {
+          setSelectedIds([]);
+          setSelectMode(false);
+        },
       });
     }
   };
@@ -87,7 +94,10 @@ export function CustomerList({
   const handleBulkStatusChange = (newStatus: CustomerStatus) => {
     if (!selectedIds.length || !newStatus) return;
     bulkStatusMutation.mutate({ ids: selectedIds, status: newStatus }, {
-      onSuccess: () => setSelectedIds([]),
+      onSuccess: () => {
+        setSelectedIds([]);
+        setSelectMode(false);
+      },
     });
   };
 
@@ -113,8 +123,29 @@ export function CustomerList({
           </p>
         </div>
 
-        {/* Right actions: Export CSV + Page size */}
+        {/* Right actions: Select Multiple toggle + Export CSV + Page size */}
         <div className="flex items-center gap-2">
+          {/* Select Multiple toggle button */}
+          <button
+            onClick={() => {
+              if (showCheckboxes) {
+                setSelectMode(false);
+                setSelectedIds([]);
+              } else {
+                setSelectMode(true);
+              }
+            }}
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+              showCheckboxes
+                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50 hover:text-gray-800'
+            }`}
+            title="Toggle multi-select mode"
+          >
+            <FontAwesomeIcon icon={showCheckboxes ? faXmark : faListCheck} className="w-3.5 h-3.5" />
+            <span>{showCheckboxes ? 'Cancel Select' : 'Select'}</span>
+          </button>
+
           {/* Export CSV button */}
           <button
             onClick={handleExportCSV}
@@ -138,8 +169,8 @@ export function CustomerList({
         </div>
       </div>
 
-      {/* ── Bulk Actions Bar (visible when items selected) ── */}
-      {selectedIds.length > 0 && (
+      {/* ── Bulk Actions Bar (visible when select mode is active) ── */}
+      {showCheckboxes && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-2.5 bg-blue-50/90 border-b border-blue-100 text-xs text-blue-900">
           <div className="flex items-center gap-2 font-medium">
             <FontAwesomeIcon icon={faCheckSquare} className="w-4 h-4 text-blue-600" />
@@ -153,7 +184,8 @@ export function CustomerList({
               <select
                 onChange={(e) => handleBulkStatusChange(e.target.value as CustomerStatus)}
                 defaultValue=""
-                className="px-2 py-1 text-xs font-semibold bg-white border border-blue-200 rounded-md text-gray-700 focus:outline-none"
+                disabled={selectedIds.length === 0}
+                className="px-2 py-1 text-xs font-semibold bg-white border border-blue-200 rounded-md text-gray-700 focus:outline-none disabled:opacity-50"
               >
                 <option value="" disabled>Change Status...</option>
                 {ALL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
@@ -163,8 +195,8 @@ export function CustomerList({
             {/* Bulk Delete Button */}
             <button
               onClick={handleBulkDelete}
-              disabled={bulkDeleteMutation.isPending}
-              className="flex items-center gap-1 px-3 py-1 text-xs font-semibold text-red-700 bg-white hover:bg-red-50 border border-red-200 rounded-md transition-colors"
+              disabled={selectedIds.length === 0 || bulkDeleteMutation.isPending}
+              className="flex items-center gap-1 px-3 py-1 text-xs font-semibold text-red-700 bg-white hover:bg-red-50 border border-red-200 rounded-md transition-colors disabled:opacity-50"
             >
               <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3 text-red-600" />
               <span>Bulk Delete</span>
@@ -178,15 +210,17 @@ export function CustomerList({
         <table className="w-full text-sm text-left">
           <thead>
             <tr className="bg-gray-50 border-b border-gray-100">
-              {/* Checkbox All column */}
-              <th className="w-10 px-4 py-3 text-center">
-                <input
-                  type="checkbox"
-                  checked={allCurrentSelected}
-                  onChange={toggleSelectAll}
-                  className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
-                />
-              </th>
+              {/* Checkbox All column — ONLY shown if select mode active */}
+              {showCheckboxes && (
+                <th className="w-10 px-4 py-3 text-center">
+                  <input
+                    type="checkbox"
+                    checked={allCurrentSelected}
+                    onChange={toggleSelectAll}
+                    className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
+                  />
+                </th>
+              )}
               {[
                 { label: 'Name', field: 'name' as CustomerSortField },
                 { label: 'Email', field: 'email' as CustomerSortField },
@@ -208,7 +242,7 @@ export function CustomerList({
           <tbody className="divide-y divide-gray-50">
             {isLoading ? (
               <tr>
-                <td colSpan={8} className="py-16 text-center text-gray-400">
+                <td colSpan={showCheckboxes ? 8 : 7} className="py-16 text-center text-gray-400">
                   <div className="flex flex-col items-center gap-3">
                     <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                     <span className="text-sm">Loading customers...</span>
@@ -217,7 +251,7 @@ export function CustomerList({
               </tr>
             ) : customers.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-16 text-center text-gray-400 text-sm">No customers match your filters.</td>
+                <td colSpan={showCheckboxes ? 8 : 7} className="py-16 text-center text-gray-400 text-sm">No customers match your filters.</td>
               </tr>
             ) : customers.map((cust) => {
               const isSelected = selectedIds.includes(cust.id);
@@ -227,14 +261,17 @@ export function CustomerList({
                   onClick={() => onSelectCustomer(cust)}
                   className={`hover:bg-gray-50 transition-colors cursor-pointer group ${isSelected ? 'bg-blue-50/40' : ''}`}
                 >
-                  <td className="w-10 px-4 py-3.5 text-center" onClick={(e) => toggleSelectOne(cust.id, e)}>
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={() => {}}
-                      className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
-                    />
-                  </td>
+                  {/* Checkbox column — ONLY shown if select mode active */}
+                  {showCheckboxes && (
+                    <td className="w-10 px-4 py-3.5 text-center" onClick={(e) => toggleSelectOne(cust.id, e)}>
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => {}}
+                        className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
+                      />
+                    </td>
+                  )}
                   <td className="px-4 xl:px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       <div className={`w-9 h-9 rounded-full ${getAvatarColor(cust.name)} flex items-center justify-center text-white font-semibold text-xs shrink-0`}>
@@ -296,13 +333,15 @@ export function CustomerList({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={(e) => toggleSelectOne(cust.id, e as any)}
-                        onClick={(e) => e.stopPropagation()}
-                        className="w-4 h-4 rounded text-blue-600 border-gray-300"
-                      />
+                      {showCheckboxes && (
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={(e) => toggleSelectOne(cust.id, e as any)}
+                          onClick={(e) => e.stopPropagation()}
+                          className="w-4 h-4 rounded text-blue-600 border-gray-300"
+                        />
+                      )}
                       <div className={`w-10 h-10 rounded-full ${getAvatarColor(cust.name)} flex items-center justify-center text-white font-semibold text-sm shrink-0`}>
                         {getInitials(cust.name)}
                       </div>
