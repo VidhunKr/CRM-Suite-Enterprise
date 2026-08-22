@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faFilter, faRotateRight, faSearch, faBell, faBars } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faFilter, faRotateRight, faSearch, faBell, faBars, faSun, faMoon } from '@fortawesome/free-solid-svg-icons';
 import { CustomerStorage } from '@/lib/storage/customer-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -27,6 +27,32 @@ export function Header({
   onOpenMobileSidebar,
 }: HeaderProps) {
   const queryClient = useQueryClient();
+  const [isDarkMode, setIsDarkMode] = React.useState(false);
+
+  React.useEffect(() => {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      setIsDarkMode(true);
+      document.documentElement.classList.add('dark');
+    } else {
+      setIsDarkMode(false);
+      document.documentElement.classList.remove('dark');
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    if (isDarkMode) {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+      setIsDarkMode(false);
+      toast.success('Switched to Light mode');
+    } else {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+      setIsDarkMode(true);
+      toast.success('Switched to Dark mode');
+    }
+  };
 
   const handleResetData = () => {
     if (confirm('Reset customer data to original seed records?')) {
@@ -119,6 +145,16 @@ export function Header({
           >
             <FontAwesomeIcon icon={faPlus} className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Add Customer</span>
+          </button>
+
+          {/* Theme Toggle (Dark/Light mode) */}
+          <button
+            onClick={toggleTheme}
+            title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-300 dark:hover:text-white bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-700 transition-colors shrink-0"
+            aria-label="Toggle dark mode"
+          >
+            <FontAwesomeIcon icon={isDarkMode ? faSun : faMoon} className="w-4 h-4 text-amber-500 dark:text-amber-400" />
           </button>
 
           {/* Notification bell */}
